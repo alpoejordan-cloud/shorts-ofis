@@ -111,7 +111,12 @@ def kontrol(is_: Is, k: dict[str, Any]) -> list[str]:
 
         senaryo = str(v.get("senaryo", ""))
         kaynak_metni = metin_oku(v)
-        if denetim and not denetim.get("onay"):
+        # 30.11: Gemini'nin üslup notları (ör. "#shorts başlıkta") yayını durdurmasın; düşük puan durdurur
+        try:
+            puan = float(denetim.get("puan") or 0)
+        except (TypeError, ValueError):
+            puan = 0.0
+        if denetim and not denetim.get("onay") and puan < 6:
             sorunlar.append("Gemini onaylamadı: " + "; ".join(denetim.get("sorunlar", [])[:3]))
         if not kaynak_metni:
             # kaynak makale yoksa iddialar hiçbir şeyle karşılaştırılamaz: otomatik yayın yok

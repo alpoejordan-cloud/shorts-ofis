@@ -320,13 +320,14 @@ def gemini_ile_gelistir(s: dict[str, Any], k: dict[str, Any], kaynak_metni: str,
 
 
 def gemini_ile_iyilestir(s: dict[str, Any], k: dict[str, Any], fikir: dict[str, Any], sistem: str,
-                         kullanici: str, is_id: str = "", tur: int = 2) -> tuple[dict[str, Any], dict | None]:
+                         kullanici: str, is_id: str = "", tur: int = 2,
+                         kaynak_metni: str = "") -> tuple[dict[str, Any], dict | None]:
     """Ollama yazdı; Gemini eleştirir, Ollama düzeltir (en fazla `tur` kez). Gemini yoksa s aynen döner."""
     from .. import gemini
 
     denetim = None
     for n in range(tur):
-        denetim = gemini.senaryo_denetle(s, k, fikir)
+        denetim = gemini.senaryo_denetle(s, k, fikir, kaynak_metni)
         if denetim is None or (denetim["onay"] and not denetim["uydurma_suphesi"]):
             break
         geri = denetim["sorunlar"] + [f"Remove or mark as rumor: {x}" for x in denetim["uydurma_suphesi"]]
@@ -346,7 +347,7 @@ def gemini_ile_iyilestir(s: dict[str, Any], k: dict[str, Any], fikir: dict[str, 
             break
         s = yeni
     else:
-        denetim = gemini.senaryo_denetle(s, k, fikir) or denetim  # son hâlin notu (kalite kontrolü okur)
+        denetim = gemini.senaryo_denetle(s, k, fikir, kaynak_metni) or denetim  # son hâlin notu (kalite kontrolü okur)
     return s, denetim
 
 def yaz(is_: Is, k: dict[str, Any]) -> None:
@@ -428,7 +429,7 @@ JSON fields:
         raise ValueError(f"Senaryo 3 denemede kurallara uymadı: {sorunlar}")
     is_.veri["yazar"] = yazar  # analist hangi yazarın videosunun tuttuğunu görsün
     s = gemini_ile_gelistir(s, k, kaynak_metni, is_.id)
-    s, denetim = gemini_ile_iyilestir(s, k, fikir, sistem, kullanici, is_.id)
+    s, denetim = gemini_ile_iyilestir(s, k, fikir, sistem, kullanici, is_.id, kaynak_metni=kaynak_metni)
     if denetim is not None:
         is_.veri["gemini_denetim"] = denetim
     kaynak_satiri = "\n".join(fikir.get("kaynaklar", []))

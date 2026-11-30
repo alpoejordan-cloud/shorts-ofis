@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 import time
 import traceback
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Callable
 
 from .ajanlar import gorsel, kurgu, senarist, seslendirme, trend, yukleyici
@@ -152,6 +152,30 @@ def _yerel(zaman: str) -> datetime:
     return z.astimezone().replace(tzinfo=None) if z.tzinfo else z
 
 
+BEKLEME_SAAT = 36  # onay masasında bundan uzun bekleyen haber videosu bayatlar
+
+
+def bayat_onaylari_kapat(k: dict[str, Any], simdi: datetime | None = None, saat: int = BEKLEME_SAAT) -> int:
+    """2026-11-30 hatası: onay masasında günlerce bekleyen eski işler 'tampon' sınırını doldurdu, GTA 28.11'den,
+    Tech 29.11'den beri hiç yeni video üretmedi. Haber bayatladığı için eski bekleyenler reddedilir.
+    Çocuk kanalında hikaye bayatlamaz: dokunulmaz."""
+    from .cocuk import cocuk_kanali_mi
+
+    if cocuk_kanali_mi(k):
+        return 0
+    simdi = simdi or datetime.now()
+    kapanan = 0
+    for i in isler("onay_bekliyor", k["id"]):
+        if simdi - _yerel(i.olusturma) > timedelta(hours=saat):
+            i.durum = "reddedildi"
+            i.hatalar.append(f"{simdi:%d.%m %H:%M} otomatik: onay masasında {saat} saatten uzun bekledi (haber bayatladı)")
+            i.kaydet()
+            kapanan += 1
+    if kapanan:
+        log.info("%s: %d bayat onay bekleyen iş kapatıldı", k["id"], kapanan)
+    return kapanan
+
+
 def gunluk_hedef(k: dict[str, Any], simdi: datetime | None = None) -> int:
     """Bu çalışmada bu kanal için kaç yeni iş açılmalı: çalışmanın penceresindeki slot sayısı kadar
     (günlük toplam gunluk_video'yu aşmadan, onay bekleyenler birikmeden)."""
@@ -167,6 +191,7 @@ def gunluk_hedef(k: dict[str, Any], simdi: datetime | None = None) -> int:
 
 
 def kanal_icin_uret(k: dict[str, Any], adet: int | None = None) -> list[Is]:
+    bayat_onaylari_kapat(k)
     adet = gunluk_hedef(k) if adet is None else adet
     if adet <= 0:
         log.info("%s: bugünlük yeterli video var", k["id"])

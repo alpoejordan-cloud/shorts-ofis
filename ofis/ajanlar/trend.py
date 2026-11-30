@@ -206,6 +206,9 @@ Daha önce işlenen konular (tekrar etme):
 Analistin notları (neyin tuttuğu):
 {analist_notlari(k['id'])}
 
+Kanalın gerçek izlenme verisine göre konu tercihi (buna uy):
+{k.get('konu_tercihi', '(yok)')}
+
 En iyi {istenen} haberi seç. Taze haberi (son 24 saat) öne al; kanalın izleyicisinin merak edeceği
 haberleri seç. "konu" makalenin asıl konusunu aynı anahtar kelimelerle özetler.
 JSON biçimi:
@@ -215,7 +218,11 @@ JSON biçimi:
 Write "konu" and "aci" in {dil_adi}. Every idea MUST use one makale_no from the list."""
     fikirler: list[dict[str, Any]] = []
     for deneme in range(2):
-        cevap = sor_json(sistem, kullanici, sicaklik=0.6)
+        from .. import gemini
+
+        cevap = gemini.sor_json(sistem, kullanici, sicaklik=0.5) if gemini.hazir_mi() else None  # editör: önce Gemini
+        if not isinstance(cevap, dict) or not cevap.get("fikirler"):
+            cevap = sor_json(sistem, kullanici, sicaklik=0.6)
         fikirler = cevap.get("fikirler", []) if isinstance(cevap, dict) else []
         fikirler = [f for f in fikirler if isinstance(f, dict) and f.get("konu")][:istenen]
         if all(dil_uygun(f, k) for f in fikirler):

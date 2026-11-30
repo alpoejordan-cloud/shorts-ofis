@@ -902,3 +902,14 @@ def test_bayat_onay_bekleyenler_uretimi_tikamaz(monkeypatch):
     assert all(i.durum == "reddedildi" and "bayatladı" in i.hatalar[-1] for i in eski) and yeni.durum == "onay_bekliyor"
     assert mudur.gunluk_hedef(k, simdi) == 1
     assert mudur.bayat_onaylari_kapat({"id": "cocuk_en", "tur": "cocuk_animasyon"}, simdi) == 0
+
+
+def test_gemini_denetimi_kaynak_metnini_gorur_ve_uslup_notu_yayini_durdurmaz(monkeypatch):
+    # 30.11: denetçi kaynak makaleyi görmeden kendi eski bilgisiyle "uydurma" diyordu; iki video masaya düştü
+    from ofis import gemini, kalite
+    giden = {}
+    monkeypatch.setattr(gemini, "sor_json", lambda sistem, kullanici, sicaklik=0.3: giden.update(s=sistem, k=kullanici)
+                        or {"onay": False, "sorunlar": ["title has #shorts"], "uydurma_suphesi": [], "puan": 8})
+    d = gemini.senaryo_denetle({"baslik": "x"}, {"dil": "en"}, {"konu": "GTA 6"}, "Ben Lyons said airfoils are simulated")
+    assert "Ben Lyons" in giden["k"] and "outdated" in giden["s"]
+    assert d["onay"] is False and d["puan"] == 8  # puan >= 6: kalite kontrolü bunu yayın engeli saymaz

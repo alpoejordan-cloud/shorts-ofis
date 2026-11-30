@@ -8,6 +8,7 @@ Anahtar: .env -> GEMINI_API_ANAHTARI (aistudio.google.com/apikey)
 from __future__ import annotations
 
 import json
+from datetime import date
 import time
 from typing import Any
 
@@ -136,26 +137,32 @@ def sor_json(sistem: str, kullanici: str, sicaklik: float = 0.3) -> Any | None:
         return None
 
 
-def senaryo_denetle(s: dict[str, Any], k: dict[str, Any], fikir: dict[str, Any]) -> dict[str, Any] | None:
+def senaryo_denetle(s: dict[str, Any], k: dict[str, Any], fikir: dict[str, Any],
+                    kaynak_metni: str = "") -> dict[str, Any] | None:
     """Senaryo/başlık/SEO denetimi. {"onay": bool, "sorunlar": [...], "uydurma_suphesi": [...]} döner."""
     sistem = (
         "You are a strict YouTube Shorts editor and fact-checker. You review a script written by another AI. "
         "Check: hook strength in the first sentence, retention (every sentence adds something), title clarity and "
         "SEO (main keyword early, under 60 chars, no clickbait lies), correct output language, and above all "
-        "fabricated facts: numbers, dates, quotes or claims that are not supported by the topic/sources and are "
-        "not presented as rumor or opinion. Respond with JSON only."
+        "fabricated facts: numbers, dates, quotes or claims that are not supported by the SOURCE ARTICLE and are "
+        "not presented as rumor or opinion. IMPORTANT: your own training knowledge is outdated. Today is "
+        f"{date.today():%Y-%m-%d}; products, games (e.g. a game that has now been released), people and events in "
+        "the source article are real. Judge facts ONLY against the source article text: a claim written in the "
+        "article is verified, never list it as fabricated. The ' #shorts' tag at the end of the title is required "
+        "channel policy, do not flag it. Respond with JSON only."
     )
     kullanici = json.dumps({
         "channel_niche": k.get("nis"), "language": k.get("dil"),
         "topic": fikir.get("konu"), "angle": fikir.get("aci"), "sources": fikir.get("kaynaklar", []),
         "title": s.get("baslik"), "hook_text": s.get("kanca_metni"), "narration": s.get("senaryo"),
         "description": s.get("aciklama"), "tags": s.get("etiketler"),
+        "source_article": (kaynak_metni or "")[:6000],
     }, ensure_ascii=False) + """
 
 JSON fields:
-- "onay": true only if the script is ready to publish as is
+- "onay": true if the script is good enough to publish (minor style notes are not a reason to reject)
 - "sorunlar": list of concrete problems with fix instructions (in English, max 6, empty if none)
-- "uydurma_suphesi": list of exact claims/numbers that look invented or unverifiable (empty if none)
+- "uydurma_suphesi": list of exact claims/numbers that are NOT in the source article and not marked as rumor/opinion (empty if none)
 - "puan": overall quality 1-10"""
     cevap = sor_json(sistem, kullanici)
     if not isinstance(cevap, dict):
@@ -171,6 +178,9 @@ JSON fields:
 def fikirleri_elestir(fikirler: list[dict[str, Any]], k: dict[str, Any]) -> list[dict[str, Any]] | None:
     """Fikir beyin fırtınası: her fikre puan ve eleştiri. [{"no", "puan", "elestiri", "daha_iyi_aci"}] döner."""
     sistem = (
+        f"Today is {date.today():%Y-%m-%d}; your training knowledge is outdated, the news articles describe real current "
+        "events (e.g. a game may already be released). Do not reject an idea because it contradicts your old knowledge. "
+        
         "You are a YouTube Shorts growth strategist. Another AI proposed video ideas. Score each idea 1-10 for "
         "viral potential in the channel's niche today, originality of the angle and factual safety (no unverifiable "
         "rumors presented as facts, no politics/tragedy). Give a sharper angle if you can. Respond with JSON only."

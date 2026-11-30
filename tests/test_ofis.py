@@ -882,3 +882,23 @@ def test_whisper_bolunmus_sayilar_birlesir():
          {"kelime": " 70", "bas": 1.0, "son": 1.2}, {"kelime": "%", "bas": 1.2, "son": 1.3}]
     sonuc = seslendirme.sayi_parcalarini_birlestir(z)
     assert [w["kelime"] for w in sonuc] == [" is", " 17.4", " hours", " 70%"] and sonuc[1]["son"] == 0.6
+
+
+def test_bayat_onay_bekleyenler_uretimi_tikamaz(monkeypatch):
+    # 30.11 hatası: onay masasında günlerdir bekleyen 7 eski iş tamponu doldurdu, GTA iki gün hiç üretmedi
+    from ofis import mudur
+    from datetime import datetime
+    eski = [cekirdek.Is(kanal="gta_en", durum="onay_bekliyor", olusturma="2026-11-26T10:00:00+00:00")
+            for _ in range(7)]
+    yeni = cekirdek.Is(kanal="gta_en", durum="onay_bekliyor", olusturma="2026-11-30T01:00:00+00:00")
+    hepsi = eski + [yeni]
+    monkeypatch.setattr(cekirdek.Is, "kaydet", lambda self: None)
+    monkeypatch.setattr(mudur, "isler", lambda durum=None, kanal_id=None: [
+        i for i in hepsi if (durum is None or i.durum == durum) and (kanal_id is None or i.kanal == kanal_id)])
+    k = {"id": "gta_en", "yayin_saatleri": ["19:00", "02:00"], "gunluk_video": 2}
+    simdi = datetime(2026, 11, 30, 18, 0)
+    assert mudur.gunluk_hedef(k, simdi) == 0  # önce tıkalı
+    assert mudur.bayat_onaylari_kapat(k, simdi) == 7
+    assert all(i.durum == "reddedildi" and "bayatladı" in i.hatalar[-1] for i in eski) and yeni.durum == "onay_bekliyor"
+    assert mudur.gunluk_hedef(k, simdi) == 1
+    assert mudur.bayat_onaylari_kapat({"id": "cocuk_en", "tur": "cocuk_animasyon"}, simdi) == 0

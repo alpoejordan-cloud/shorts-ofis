@@ -61,9 +61,9 @@ def senaryo_birlestir(s: dict[str, Any]) -> None:
 
 
 KANCA_KALIPLARI = [
-    "a direct question the viewer can't ignore",
+    "a direct question about one concrete fact from the article (a name, a number, a product), never a vague question",
     "a shocking number or fact (only if it is in the sources)",
-    "\"you didn't know this\" / hidden detail",
+    "the single most surprising concrete detail of the article, stated in the first 5 words",
     "contrast: what everyone thinks vs what is actually true",
     "a bold warning or mistake the viewer is making",
 ]
@@ -404,8 +404,16 @@ JSON fields:
 - "etiketler": 5-10 tags
 - "gorsel_kelimeler": 6-8 short ENGLISH search terms for photos/footage, concrete and visual (objects, places, people doing things, brand products), in narration order
 - "yapay_icerik": true if the video shows realistic AI-generated people/events, else false"""
+    from .. import gemini
+
+    yazar = "ollama"
     for deneme in range(3):
-        s = sor_json(sistem, kullanici, sicaklik=0.85)
+        # 2026-11-30: yazar ajan değişti. Gemini (daha güçlü model) önce yazar; yalnız Gemini yoksa ya da kotası
+        # dolduysa yerel Ollama (qwen3:8b) yazar. Ollama taslakları uydurma yüzünden sık reddediliyordu.
+        s = gemini.sor_json(sistem, kullanici, sicaklik=0.8) if gemini.hazir_mi() else None
+        yazar = "gemini" if isinstance(s, dict) else "ollama"
+        if not isinstance(s, dict):
+            s = sor_json(sistem, kullanici, sicaklik=0.85)
         if not isinstance(s, dict):
             continue
         senaryo_birlestir(s)
@@ -418,6 +426,7 @@ JSON fields:
         kullanici += f"\n\nPrevious attempt had problems: {'; '.join(sorunlar)}. Fix them."
     else:
         raise ValueError(f"Senaryo 3 denemede kurallara uymadı: {sorunlar}")
+    is_.veri["yazar"] = yazar  # analist hangi yazarın videosunun tuttuğunu görsün
     s = gemini_ile_gelistir(s, k, kaynak_metni, is_.id)
     s, denetim = gemini_ile_iyilestir(s, k, fikir, sistem, kullanici, is_.id)
     if denetim is not None:

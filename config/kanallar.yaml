@@ -13,8 +13,8 @@ kanallar:
     ses: "kokoro:af_heart"      # Kokoro'nun en yüksek puanlı sesi
     ses_yedek: en_US-ryan-high
     ses_hizi: 1.08
-    gunluk_video: 2  # kapasite: tek Google projesi günde ~6 yükleme (10.000 birim / 1.600); toplam 5
-    yayin_saatleri: ["17:00", "23:00"]  # ABD sabahı + ABD öğleden sonrası
+    gunluk_video: 3  # 30.11: çocuk kanalları durdu, kota (günde ~6 yükleme) Tech 3 + OWI 3
+    yayin_saatleri: ["15:00", "17:00", "23:00"]  # ABD sabahı x2 + ABD öğleden sonrası
     gun_yayin_saatleri: {"2026-11-25": ["15:00", "23:00"], "2026-11-26": ["15:00", "17:00", "23:00"], "2026-11-27": ["15:00", "17:00", "23:00"]}  # erken paylaşım günleri (kullanıcı isteği)
     saat_dilimi: Europe/Istanbul
     youtube_kategori: 28        # Bilim ve Teknoloji
@@ -72,8 +72,8 @@ kanallar:
     ses: "kokoro:am_michael"    # erkek ses, oyun kanalı
     ses_yedek: en_US-ryan-high
     ses_hizi: 1.1
-    gunluk_video: 2  # kapasite: tek Google projesi günde ~6 yükleme (10.000 birim / 1.600); toplam 5
-    yayin_saatleri: ["19:00", "02:00"]  # Avrupa akşamı + ABD akşamı
+    gunluk_video: 3  # 30.11: çocuk kanalları durdu, kota (günde ~6 yükleme) Tech 3 + OWI 3
+    yayin_saatleri: ["13:00", "19:00", "02:00"]  # ABD sabahı + Avrupa akşamı + ABD akşamı
     gun_yayin_saatleri: {"2026-11-26": ["02:00", "13:00", "19:00"], "2026-11-27": ["02:00", "13:00", "19:00"]}  # erken paylaşım (kullanıcı isteği)
     saat_dilimi: Europe/Istanbul
     youtube_kategori: 20        # Oyun
@@ -145,7 +145,7 @@ kanallar:
   - id: cocuk_en
     ad: "Pip & Pals"                     # öneri; YouTube'da açınca buraya gerçek adı yaz
     tur: cocuk_animasyon
-    aktif: true                          # YouTube bağlanana kadar en fazla 3 video hazırda bekler
+    aktif: false                         # 30.11 durduruldu (kullanıcı onayı): 22+ videoda 0-3 izlenme
     cocuklar_icin: true                  # selfDeclaredMadeForKids (COPPA) — çocuk kanalında zorunlu
     google_istemci: client_secret_cocuk.json   # ayrı Google Cloud projesi = ayrı günlük yükleme kotası
     dil: en
@@ -184,7 +184,7 @@ kanallar:
   - id: cocuk_tr
     ad: "Fıstık ve Arkadaşları"          # öneri; YouTube'da açınca buraya gerçek adı yaz
     tur: cocuk_animasyon
-    aktif: true
+    aktif: false                         # 30.11 durduruldu (kullanıcı onayı): 22+ videoda 0-3 izlenme
     cocuklar_icin: true
     google_istemci: client_secret_cocuk.json
     dil: tr

@@ -15,7 +15,7 @@ from ofis.yapay_zeka import json_ayikla
 
 def test_kanallar_yukleniyor():
     aktif = cekirdek.kanallar()
-    assert {k["id"] for k in aktif} == {"teknoloji_en", "gta_en", "cocuk_en", "cocuk_tr"}  # finans_tr beklemede
+    assert {k["id"] for k in aktif} == {"teknoloji_en", "gta_en"}  # finans_tr beklemede, çocuk kanalları 30.11 durduruldu
     for k in cekirdek.kanallar(sadece_aktif=False):
         assert k["dil"] in {"tr", "en"} and k["ses"] and k["nis"]
 
@@ -681,11 +681,11 @@ def test_panel_kanal_ayari_yorumlari_korur(monkeypatch, tmp_path):
     monkeypatch.setattr(panel, "AYAR", tmp_path)
     once = (tmp_path / "kanallar.yaml").read_text(encoding="utf-8")
     panel.kanal_ayari_yaz("gta_en", "otomatik_onay", False)
-    panel.kanal_ayari_yaz("teknoloji_en", "gunluk_video", 3)
+    panel.kanal_ayari_yaz("teknoloji_en", "gunluk_video", 4)
     sonra = (tmp_path / "kanallar.yaml").read_text(encoding="utf-8")
     k = {x["id"]: x for x in yaml.safe_load(sonra)["kanallar"]}
     assert k["gta_en"]["otomatik_onay"] is False and k["teknoloji_en"]["otomatik_onay"] is True
-    assert k["teknoloji_en"]["gunluk_video"] == 3 and k["gta_en"]["gunluk_video"] == 2
+    assert k["teknoloji_en"]["gunluk_video"] == 4 and k["gta_en"]["gunluk_video"] == 3
     assert sonra.count("\n") == once.count("\n") and "# Her kanalın kendi" in sonra
 
 

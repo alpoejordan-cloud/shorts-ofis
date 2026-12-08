@@ -186,7 +186,7 @@ def fikirleri_elestir(fikirler: list[dict[str, Any]], k: dict[str, Any]) -> list
         "rumors presented as facts, no politics/tragedy). Give a sharper angle if you can. Respond with JSON only."
     )
     kullanici = json.dumps({
-        "channel_niche": k.get("nis"), "language": k.get("dil"),
+        "channel_niche": k.get("nis"), "language": k.get("dil"), "channel_real_data": _basari(k),
         "ideas": [{"no": n + 1, "konu": f.get("konu"), "aci": f.get("aci"), "neden": f.get("neden")}
                   for n, f in enumerate(fikirler)],
     }, ensure_ascii=False) + (
@@ -201,6 +201,16 @@ def fikirleri_elestir(fikirler: list[dict[str, Any]], k: dict[str, Any]) -> list
 
 # ---- Genişletilmiş görevler (anahtar varsa). Her biri başarısızsa None döner; çağıran Ollama sonucunu korur. ----
 
+def _basari(k: dict[str, Any]) -> str:
+    """Kanalın en çok izlenen videolarından çıkan kalıplar (ofis/basari.py); yoksa boş."""
+    from .basari import istem_notu
+
+    try:
+        return istem_notu(k["id"])
+    except Exception:
+        return ""
+
+
 def makaleleri_puanla(makaleler: list[dict[str, Any]], k: dict[str, Any]) -> list[int] | None:
     """RSS adaylarını izlenme potansiyeline göre sıralar; makale indekslerini en iyiden kötüye döner."""
     sistem = ("You are a YouTube Shorts growth strategist. Rank news articles by expected Shorts views for this "
@@ -208,6 +218,7 @@ def makaleleri_puanla(makaleler: list[dict[str, Any]], k: dict[str, Any]) -> lis
     kullanici = json.dumps({
         "channel_niche": k.get("nis"), "language": k.get("dil"),
         "what_worked_on_this_channel": k.get("konu_tercihi", ""),
+        "channel_real_data": _basari(k),
         "articles": [{"no": n + 1, "title": m.get("baslik"), "summary": str(m.get("ozet", ""))[:160],
                       "age_hours": m.get("yas_saat")} for n, m in enumerate(makaleler[:40])],
     }, ensure_ascii=False) + '\n\nJSON: {"siralama": [3, 1, 7, ...]}  (article numbers, best first, at least 15)'
@@ -233,6 +244,7 @@ def kanca_ve_baslik(s: dict[str, Any], k: dict[str, Any], kaynak_metni: str) -> 
               "or names. Then pick the best of each. Respond with JSON only.")
     kullanici = json.dumps({"language": k.get("dil"), "niche": k.get("nis"), "current_title": s.get("baslik"),
                             "current_hook": s.get("kanca_metni"), "narration": s.get("senaryo"),
+                            "channel_real_data": _basari(k),
                             "source_article": kaynak_metni[:4000]}, ensure_ascii=False) + (
         '\n\nJSON: {"kancalar": ["..."], "basliklar": ["..."], "en_iyi_kanca": "...", "en_iyi_baslik": "..."}')
     cevap = sor_json(sistem, kullanici, sicaklik=0.7)
@@ -246,7 +258,9 @@ def senaryoyu_akicilastir(s: dict[str, Any], k: dict[str, Any], kaynak_metni: st
     alt, ust = k.get("kelime_araligi", [60, 100])
     sistem = (
         "You are a senior YouTube Shorts script editor. Rewrite the draft narration for flow and retention: "
-        "sentence 1 is a tension hook, every sentence adds new info, the last sentence loops back into sentence 1. "
+        "sentence 1 is a STATEMENT (never a question, never 'Did you know') with the most surprising concrete fact in "
+        "its first 5 words, every sentence adds new info, the last sentence loops back into sentence 1. Do not use "
+        "the template 'I think this shows...' and do not end with a generic question. "
         f"6-8 sentences, {alt}-{ust} words total, language: {k.get('dil')}. STRICT: use ONLY facts from the source "
         "article; do not add any number, date, name, company, product or claim that is not in it; keep rumors "
         "labelled as rumor/reportedly; at most one clearly marked opinion sentence. No labels, no emojis. "

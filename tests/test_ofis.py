@@ -913,3 +913,52 @@ def test_gemini_denetimi_kaynak_metnini_gorur_ve_uslup_notu_yayini_durdurmaz(mon
     d = gemini.senaryo_denetle({"baslik": "x"}, {"dil": "en"}, {"konu": "GTA 6"}, "Ben Lyons said airfoils are simulated")
     assert "Ben Lyons" in giden["k"] and "outdated" in giden["s"]
     assert d["onay"] is False and d["puan"] == 8  # puan >= 6: kalite kontrolü bunu yayın engeli saymaz
+
+
+def test_basari_kaliplari_kazanan_ve_istem_notu():
+    from datetime import datetime, timedelta
+
+    from ofis import basari, cekirdek
+
+    simdi = datetime(2026, 12, 8, 12, 0)
+    izlenmeler = [900, 40, 35, 30, 500, 25, 20, 15, 10, 5]
+    for n, izl in enumerate(izlenmeler):
+        i = cekirdek.Is(kanal="gta_en", durum="yuklendi", veri={
+            "youtube_id": f"vid{n}", "baslik": f"Baslik {n}", "kanca_metni": f"Kanca {n}", "konu": f"konu {n}",
+            "senaryo": "First sentence here. Second.", "yayin_zamani": (simdi - timedelta(days=3)).isoformat(),
+            "istatistik": {"izlenme": izl, "gizlilik": "public"}})
+        i.kaydet()
+    yeni = cekirdek.Is(kanal="gta_en", durum="yuklendi", veri={  # 48 saatten genç: sayılmaz
+        "youtube_id": "yeni", "baslik": "Yeni", "yayin_zamani": (simdi - timedelta(hours=5)).isoformat(),
+        "istatistik": {"izlenme": 99999, "gizlilik": "public"}})
+    yeni.kaydet()
+    v = basari.guncelle(cekirdek.kanal("gta_en"), simdi=simdi, llm=False)
+    assert v["olculen"] == 10
+    assert [s["izlenme"] for s in v["kazananlar"]] == [900, 500]
+    assert all(s["izlenme"] <= 15 for s in v["kaybedenler"])
+    notu = basari.istem_notu("gta_en")
+    assert "900 views" in notu and "WINNERS" in notu and "99999" not in notu
+
+
+def test_altyazi_senaryoya_hizalanir():
+    from ofis.ajanlar.seslendirme import senaryoya_hizala
+
+    duyulan = [{"kelime": w, "bas": n * 0.4, "son": n * 0.4 + 0.35} for n, w in enumerate(
+        "Did you know the Prince site Burnished Alvino is fast?".split())]
+    sonuc = senaryoya_hizala(duyulan, "Did you know the Principe Burnished Alvino is fast?")
+    assert [z["kelime"] for z in sonuc] == "Did you know the Principe Burnished Alvino is fast?".split()
+    assert all(z["son"] >= z["bas"] for z in sonuc) and sonuc[-1]["son"] <= duyulan[-1]["son"] + 0.01
+
+
+def test_yuklenemeyen_eski_onayli_bayatlar():
+    from datetime import datetime, timedelta
+
+    from ofis import cekirdek, mudur
+
+    simdi = datetime.now()
+    eski = cekirdek.Is(kanal="teknoloji_en", durum="onaylandi", olusturma=(simdi - timedelta(days=4)).isoformat())
+    taze = cekirdek.Is(kanal="teknoloji_en", durum="onaylandi", olusturma=(simdi - timedelta(hours=20)).isoformat())
+    eski.kaydet(); taze.kaydet()
+    mudur.bayat_onaylari_kapat(cekirdek.kanal("teknoloji_en"), simdi=simdi)
+    assert cekirdek.Is.yukle(eski.id).durum == "reddedildi"
+    assert cekirdek.Is.yukle(taze.id).durum == "onaylandi"

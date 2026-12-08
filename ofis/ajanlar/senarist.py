@@ -61,7 +61,7 @@ def senaryo_birlestir(s: dict[str, Any]) -> None:
 
 
 KANCA_KALIPLARI = [
-    "a direct question about one concrete fact from the article (a name, a number, a product), never a vague question",
+    "the biggest number of the article as the very first words, stated as a fact (e.g. '40% of all console time went to one game')",
     "a shocking number or fact (only if it is in the sources)",
     "the single most surprising concrete detail of the article, stated in the first 5 words",
     "contrast: what everyone thinks vs what is actually true",
@@ -134,6 +134,10 @@ def dogrula(s: dict[str, Any], k: dict[str, Any], tolerans: float = 0.85) -> lis
     if s.get("kanca_metni") and (kanca_yarim_mi(kanca_duzelt(s))
                                  or len(_kanca_temizle(s["kanca_metni"]).split()) > KANCA_EN_COK):
         sorunlar.append("kanca_metni must be a COMPLETE punchy phrase of 3-7 words, not cut off mid-sentence")
+    ilk = _re.split(r"(?<=[.!?])\s+", str(s.get("senaryo", "")).strip())[0].strip()
+    if ilk and (ilk.endswith("?") or zayif_kanca_mi(ilk)):
+        sorunlar.append("sentence 1 must be a STATEMENT with the most surprising concrete fact, not a question or "
+                        "'Did you know'")
     if not s.get("gorsel_kelimeler"):
         sorunlar.append("gorsel_kelimeler boş")
     if k.get("dil") == "en" and sum(c in "ğüşıöçĞÜŞİÖÇ" for c in str(s.get("baslik", "")) + str(s.get("senaryo", ""))) > 2:
@@ -367,8 +371,11 @@ def yaz(is_: Is, k: dict[str, Any]) -> None:
         )
     sistem = (
         f"You are the scriptwriter of a YouTube Shorts channel. Write everything in {DIL_ADI.get(k['dil'], k['dil'])}. "
-        "Hook the viewer in the first sentence, give real value, add one original opinion or angle, end with a short "
-        "question or call to comment. Never invent facts, numbers or quotes; if unsure, say it is a claim or rumor. "
+        "The FIRST sentence is a STATEMENT (never a question, never 'Did you know') that delivers the single most "
+        "surprising concrete fact (number, name, outcome) within the first 5 words; the viewer decides in 1 second. "
+        "Give real value in every sentence. An opinion sentence is optional; do not use the template 'I think this "
+        "shows...'. Do not end with a generic question like 'Will you...?' or 'What do you think?'. "
+        "Never invent facts, numbers or quotes; if unsure, say it is a claim or rumor. "
         "No clickbait lies. Respond with JSON only."
     )
     kaynak_metni = kaynak.metin_oku(fikir)[:6000]
@@ -381,6 +388,11 @@ def yaz(is_: Is, k: dict[str, Any]) -> None:
             "('rumor', 'reportedly', 'unconfirmed')."
         )
     dil_adi = DIL_ADI.get(k["dil"], k["dil"])
+    from ..basari import istem_notu
+
+    basari_notu = istem_notu(k["id"])
+    if basari_notu:  # kanalın en çok izlenen videolarının kanca/başlık kalıpları örnek alınır (gerçekler değil)
+        basari_notu = ("\nSTYLE REFERENCE (copy the hook/title STYLE of the winners, never their facts):\n" + basari_notu)
     kullanici = f"""OUTPUT LANGUAGE: {dil_adi}. The topic below may be written in another language; translate it.
 Every JSON text value (title, hook, narration, description, tags) MUST be in {dil_adi}.
 Channel niche: {k['nis']}
@@ -391,6 +403,7 @@ Format for this video: {fmt}
 Hook style for this video: {kalip}
 Narration length: {k.get('kelime_araligi', [60, 120])[0]}-{k.get('kelime_araligi', [60, 120])[1]} words (25-40 seconds; shorter keeps viewers to the end).
 Extra notes: {k.get('senarist_notu', '')}{klip_notu}
+{basari_notu}
 {f'''
 SOURCE ARTICLE (the ONLY allowed facts; do not add anything that is not here):
 """
@@ -400,7 +413,7 @@ SOURCE ARTICLE (the ONLY allowed facts; do not add anything that is not here):
 JSON fields:
 - "baslik": title under 60 characters that creates curiosity (a question, a surprising fact from the article or a "why/how" angle) AND has the main keyword of the topic (product/game/company name) in the first 3 words; no clickbait lies; include #shorts at the end
 - "kanca_metni": big on-screen hook text for the first 3 seconds, 3 to 6 words, punchy, in the hook style above, no hashtags, no emojis
-- "senaryo_cumleleri": a list of 6 to 8 narration sentences, EACH sentence 9 to 14 words long. Sentence 1 is the spoken hook (same idea as kanca_metni, hook style above, no greeting, no "in this video"); it must create tension within the first second. Every next sentence must add new information or tension so viewers keep watching. LOOP: the last sentence must flow naturally back into sentence 1 when the video repeats (e.g. a short question or half-thought that sentence 1 answers), so viewers rewatch. Narration only, no stage directions, no labels like "Why this matters:", no emojis
+- "senaryo_cumleleri": a list of 6 to 8 narration sentences, EACH sentence 9 to 14 words long. Sentence 1 is the spoken hook (same idea as kanca_metni, hook style above, a STATEMENT not a question, no "Did you know", no greeting, no "in this video"); it must create tension within the first second. Every next sentence must add new information or tension so viewers keep watching. LOOP: the last sentence must flow naturally back into sentence 1 when the video repeats (e.g. a short question or half-thought that sentence 1 answers), so viewers rewatch. Narration only, no stage directions, no labels like "Why this matters:", no emojis
 - "aciklama": 2-3 sentence description; list the sources at the end
 - "etiketler": 5-10 tags
 - "gorsel_kelimeler": 6-8 short ENGLISH search terms for photos/footage, concrete and visual (objects, places, people doing things, brand products), in narration order

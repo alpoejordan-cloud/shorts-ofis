@@ -31,8 +31,8 @@ kanallar:
       - "the hidden detail nobody talks about"
       - "before vs after"
     senarist_notu: "Explain like to a smart friend. Mention the source name once."
-    gorsel_modu: hareketli      # 2026-11-28: fotoğraf/stok yerine kendi çizdiğimiz hareketli grafikler (ofis/hareketli.py)
-    hareketli_tema: devre
+    gorsel_modu: fotograf       # 2026-12-08: hareketli grafik denendi, ort. 24 izlenme (fotoğraflı 85) -> geri dönüldü
+    hareketli_tema: devre       # yalnız gorsel_modu: hareketli olursa kullanılır
     # 2026-11-28 analizi (12 video): somut, izleyicinin hayatına dokunan konular 90-99 izlenme (sürücüsüz araç, AI oyuncak
     # yasağı, AI asistan hataları); soyut gizlilik/güvenlik/şirket haberleri 25-48.
     konu_tercihi: "Prefer concrete consumer-facing stories the viewer can picture or use: a product, app, phone, car, robot or AI tool people actually use, a surprising number, a ban that affects normal people. Avoid abstract corporate, regulatory, privacy-policy and cybersecurity-incident stories unless a famous product is directly affected."
@@ -102,8 +102,8 @@ kanallar:
       - "context of the clip + why it is funny/impressive + what we learn"
       - "breakdown: what the streamer did right"
     senarist_notu: "Do not use in-game radio music. Never claim leaks are confirmed. Credit the streamer by name in permitted clips."
-    gorsel_modu: hareketli      # 2026-11-28: Rockstar resmi görselleri yerine kendi çizdiğimiz neon şehir hareketli grafikleri
-    hareketli_tema: neon_sehir
+    gorsel_modu: fotograf       # 2026-12-08: hareketli grafik ort. 8 izlenme (gerçek oyun görüntülü 207) -> Rockstar resmi görselleri
+    hareketli_tema: neon_sehir  # yalnız gorsel_modu: hareketli olursa kullanılır
     # 2026-11-28 analizi: GTA 6'nın kendisi + büyük rekor sayısı (39M oyuncu 913) ve oyunda kaçırılan somut şeyler
     # (silahlar 537) tuttu; yan konular (Verstappen 1, Palworld 161), karakter biyografisi (6-45), soundtrack (20) tutmadı.
     konu_tercihi: "Prefer stories about GTA 6 itself with a big concrete number or record, or a concrete in-game thing players can use right now (weapon, car, money method, secret location, easter egg). Avoid celebrity tie-ins, other games, soundtrack/merch news and character biography recaps."

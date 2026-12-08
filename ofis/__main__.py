@@ -2,6 +2,7 @@
 
   doktor               eksikleri kontrol eder
   sesleri-indir        kanalların ses modellerini indirir
+  basari               en çok izlenen videoları analiz eder, kalıpları veri/basari_kaliplari/ içine yazar
   yetkilendir KANAL    bir YouTube kanalını sisteme bağlar (bir kez)
   uret [--kanal K] [--adet N]   video üretir (onaya düşürür)
   onay                 onay masasını açar (tarayıcıda)
@@ -51,6 +52,7 @@ def main(argv: list[str] | None = None) -> int:
     alt.add_parser("onay")
     alt.add_parser("yukle")
     alt.add_parser("rapor")
+    alt.add_parser("basari")
     alt.add_parser("gunluk")
     alt.add_parser("durum")
     alt.add_parser("hatirlat")
@@ -176,6 +178,14 @@ def _calistir(a: argparse.Namespace) -> int:
     if a.komut == "yukle":
         from .ajanlar.yukleyici import yukle_hepsi
         print(yukle_hepsi(), "video yüklendi")
+        return 0
+    if a.komut == "basari":  # en çok izlenenleri analiz et, veri/basari_kaliplari/ dosyalarını yaz
+        from . import basari
+        from .cekirdek import kanallar
+
+        basari.hepsini_guncelle()
+        for k in kanallar():
+            print(f"\n=== {k.get('ad') or k['id']} ===\n" + (basari.istem_notu(k["id"], ornek=8) or "Yeterli veri yok."))
         return 0
     if a.komut == "rapor":
         from .ajanlar.analist import rapor_yaz

@@ -102,6 +102,9 @@ def rapor_yaz() -> str:
         istatistik_topla()
     except Exception as e:
         log.warning("İstatistik toplanamadı: %s", e)
+    from .. import basari
+
+    basari.hepsini_guncelle(istatistik=False)
     satirlar = [f"# Haftalık rapor, {datetime.now():%d.%m.%Y}", ""]
     (VERI / "icgoruler").mkdir(exist_ok=True)
     for k in kanallar():

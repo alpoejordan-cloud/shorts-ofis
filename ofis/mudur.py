@@ -165,10 +165,14 @@ def bayat_onaylari_kapat(k: dict[str, Any], simdi: datetime | None = None, saat:
         return 0
     simdi = simdi or datetime.now()
     kapanan = 0
-    for i in isler("onay_bekliyor", k["id"]):
-        if simdi - _yerel(i.olusturma) > timedelta(hours=saat):
+    # 2026-12-08: YouTube izni ölünce 'onaylandi' işler de yüklenemeden birikti ve üretimi durdurdu (tampon).
+    # Yüklenemeden 2 günü geçen onaylı haber videosu da bayattır.
+    eskiler = isler("onay_bekliyor", k["id"]) + [i for i in isler("onaylandi", k["id"]) if not i.veri.get("youtube_id")]
+    for i in eskiler:
+        sinir = saat if i.durum == "onay_bekliyor" else max(saat, 48)
+        if simdi - _yerel(i.olusturma) > timedelta(hours=sinir):
             i.durum = "reddedildi"
-            i.hatalar.append(f"{simdi:%d.%m %H:%M} otomatik: onay masasında {saat} saatten uzun bekledi (haber bayatladı)")
+            i.hatalar.append(f"{simdi:%d.%m %H:%M} otomatik: {sinir} saatten uzun yayınlanmadan bekledi (haber bayatladı)")
             i.kaydet()
             kapanan += 1
     if kapanan:
@@ -275,6 +279,13 @@ def gunluk_calisma() -> None:
             yukleyici.yukle_hepsi()
         except Exception as e:
             log.error("Ön yükleme çalışmadı: %s", e)
+        try:  # en çok izlenen videolardan öğren: konu seçimi ve senaryo bu kalıplarla beslenir
+            from . import basari
+
+            if not all(basari.bugun_guncellendi_mi(k["id"]) for k in kanallar()):
+                basari.hepsini_guncelle()
+        except Exception as e:
+            log.warning("Başarı kalıpları güncellenemedi: %s", e)
         uret()
     try:
         yukleyici.yukle_hepsi()

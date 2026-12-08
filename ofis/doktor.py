@@ -8,6 +8,18 @@ import shutil
 from .ajanlar.gorsel import izinli_yayincilar
 from .ajanlar.seslendirme import ses_yolu
 from .ajanlar.yukleyici import istemci_dosyasi, token_yolu
+
+
+def izin_calisiyor(kanal_id: str) -> bool:
+    """Token dosyası var mı değil, gerçekten yenilenebiliyor mu (süresi dolmuş/iptal edilmiş izin = yükleme yok)."""
+    if not token_yolu(kanal_id).exists():
+        return False
+    try:
+        from .ajanlar.yukleyici import kimlik
+
+        return bool(kimlik(kanal_id).valid)
+    except Exception:
+        return False
 from .cekirdek import kanallar, ortam
 from .yapay_zeka import calisiyor_mu
 
@@ -55,8 +67,9 @@ def kontrol() -> list[tuple[str, bool, bool, str]]:
                 s.append((f"Karakter sesi {c['ses']} ({k['id']}/{c['id']})", ses_yolu(c["ses"]).exists(), False,
                           "python -m ofis sesleri-indir (yoksa ilk kullanımda iner)"))
     for k in kanallar():
-        s.append((f"YouTube izni: {k['id']}", token_yolu(k["id"]).exists(), False,
-                  f"python -m ofis yetkilendir {k['id']}"))
+        s.append((f"YouTube izni: {k['id']}", izin_calisiyor(k["id"]), False,
+                  f"python -m ofis yetkilendir {k['id']} (izin 7 günde ölüyorsa: Google Cloud > OAuth consent "
+                  "screen > Publish app)"))
     gta_gibi = [k for k in kanallar() if "izinli_klip" in k.get("kaynak_modlari", [])]
     if gta_gibi:
         s.append(("İzin belgesi olan yayıncı", bool(izinli_yayincilar()), False,

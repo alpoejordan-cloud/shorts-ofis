@@ -165,7 +165,7 @@ def gemini_siralamasi(makale: list[dict[str, Any]], k: dict[str, Any]) -> list[i
 def fikir_bul(k: dict[str, Any], adet: int) -> list[dict[str, Any]]:
     """Kanal için en fazla `adet` video fikri döner. Her fikir gerçek bir haber makalesine bağlıdır
     (kaynaklar = o makalenin linki, kaynak_metin = saklanan metin). Makaleyle uyuşmayan fikir elenir."""
-    from .. import kaynak
+    from .. import basari, kaynak
     from ..cekirdek import isler
     from .senarist import konuyu_cevir
 
@@ -205,6 +205,9 @@ Daha önce işlenen konular (tekrar etme):
 
 Analistin notları (neyin tuttuğu):
 {analist_notlari(k['id'])}
+
+{basari.istem_notu(k['id']) or '(henüz başarı verisi yok)'}
+Bu kanalın kazanan videolarına en çok benzeyen haberleri seç; kaybedenlere benzeyenleri seçme.
 
 Kanalın gerçek izlenme verisine göre konu tercihi (buna uy):
 {k.get('konu_tercihi', '(yok)')}

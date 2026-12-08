@@ -41,6 +41,20 @@ def token_yolu(kanal_id: str) -> Path:
     return TOKENLAR / f"{kanal_id}.json"
 
 
+def izin_alarmi(kanal_id: str, neden: str) -> None:
+    """2026-12-08 hatası: Google Cloud uygulaması "Testing" modundayken izinler 7 günde ölür; 01.12'den beri hiçbir
+    video yüklenmedi ve kimse fark etmedi. Artık izin ölünce Windows bildirimi + panelde hata görünür."""
+    metin = (f"{kanal_id}: YouTube izni bitti, videolar YÜKLENMİYOR. Çalıştır: python -m ofis yetkilendir {kanal_id} "
+             "(kalıcı çözüm: Google Cloud > OAuth consent screen > Publish app / In production)")
+    log.error("%s (%s)", metin, neden[:120])
+    try:
+        from .hatirlatici import windows_bildirim
+
+        windows_bildirim("Shorts ofis: YouTube izni bitti", metin)
+    except Exception:
+        pass
+
+
 def kimlik(kanal_id: str, etkilesimli: bool = False):
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
@@ -53,6 +67,8 @@ def kimlik(kanal_id: str, etkilesimli: bool = False):
         except Exception as e:
             log.warning("%s: token yenilenemedi (%s)", kanal_id, e)
             k = None
+            if not etkilesimli:
+                izin_alarmi(kanal_id, str(e))
     if not k or not k.valid:
         if not etkilesimli:
             raise RuntimeError(f"{kanal_id} için izin yok. Şunu çalıştır: python -m ofis yetkilendir {kanal_id}")
@@ -180,6 +196,14 @@ def yukle_hepsi(gunluk_sinir: int | None = None) -> int:
     yuklenen: dict[str, int] = {}  # her Google projesinin kendi kotası var
     dolu: set[str] = set()
     sayac = 0
+    try:  # bayatlamış (2 günden eski) onaylı haber videoları yüklenmez; kota taze videolara kalır
+        from ..cekirdek import kanallar
+        from ..mudur import bayat_onaylari_kapat
+
+        for k in kanallar():
+            bayat_onaylari_kapat(k)
+    except Exception as e:
+        log.warning("Bayat onaylar kapatılamadı: %s", e)
     for i in isler("onaylandi"):
         grup = kota_grubu(i.kanal)
         if grup not in yuklenen:

@@ -291,6 +291,36 @@ def sayi_parcalarini_birlestir(zamanlar: list[dict[str, Any]]) -> list[dict[str,
     return sonuc
 
 
+def senaryoya_hizala(zamanlar: list[dict[str, Any]], senaryo: str) -> list[dict[str, Any]]:
+    """2026-12-08 hatası: konuşma tanıma özel isimleri yanlış duyuyor ("Principe" -> "the Prince site") ve ekranda
+    saçma altyazı çıkıyordu. Seslendirilen metni biz yazdık: zamanlar tanımadan, KELİMELER senaryodan alınır.
+    Eşleşen bloklar birebir, farklı uzunluktaki bloklar o bloğun süresine orantılı dağıtılır."""
+    import difflib
+    import re as _re
+
+    hedef = [w for w in (senaryo or "").split() if w.strip()]
+    if not zamanlar or not hedef:
+        return zamanlar
+    sade = lambda w: _re.sub(r"[^\w]", "", str(w).lower())  # noqa: E731
+    a, b = [sade(z["kelime"]) for z in zamanlar], [sade(w) for w in hedef]
+    sonuc: list[dict[str, Any]] = []
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if op == "equal" or (op == "replace" and i2 - i1 == j2 - j1):
+            sonuc += [{**zamanlar[i], "kelime": hedef[j]} for i, j in zip(range(i1, i2), range(j1, j2))]
+        elif op == "delete":
+            continue  # tanımanın uydurduğu fazladan kelime: atılır
+        else:  # insert ya da farklı uzunlukta replace: senaryo kelimeleri komşu zaman aralığına yayılır
+            bas = float(zamanlar[i1]["bas"]) if i1 < len(zamanlar) else float(zamanlar[-1]["son"])
+            son = float(zamanlar[i2 - 1]["son"]) if i2 > i1 else (float(zamanlar[i1]["bas"]) if i1 < len(zamanlar) else bas)
+            if i2 == i1 and sonuc:  # insert: önceki kelimenin bitişinden sonraki kelimenin başına
+                bas = float(sonuc[-1]["son"])
+            n = j2 - j1
+            adim = max(son - bas, 0.0) / n if n else 0.0
+            for m, j in enumerate(range(j1, j2)):
+                sonuc.append({"kelime": hedef[j], "bas": round(bas + m * adim, 3), "son": round(bas + (m + 1) * adim, 3)})
+    return sonuc or zamanlar
+
+
 def kelime_zamanlari(ses_dosyasi: Path, dil: str) -> list[dict[str, Any]]:
     with calisiyor(None, "sesi dinleyip altyazı için kelime zamanlarını çıkarıyor", yz="whisper"):
         return sayi_parcalarini_birlestir(_kelime_zamanlari(ses_dosyasi, dil))
@@ -392,7 +422,7 @@ def seslendir(is_: Is, k: dict[str, Any]) -> None:
     sure = sentezle(is_.veri["senaryo"], k["ses"], ses_dosyasi, hiz=k.get("ses_hizi", 1.08),
                     yedek=k.get("ses_yedek"))
     try:
-        zamanlar = kelime_zamanlari(ses_dosyasi, k["dil"])
+        zamanlar = senaryoya_hizala(kelime_zamanlari(ses_dosyasi, k["dil"]), is_.veri["senaryo"])
     except Exception as e:
         log.warning("%s: whisper çalışmadı (%s), tahmini altyazı kullanılıyor", is_.id, e)
         zamanlar = []

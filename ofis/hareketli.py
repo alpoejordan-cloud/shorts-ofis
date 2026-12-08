@@ -601,9 +601,7 @@ class Sahne:
                 y = KART_Y + n * 115 - (70 if len(self.kartlar) > 1 else 0)
             x = int(hedef_x + yon * (1 - ilerleme) * G * 0.9)
             self._yapistir(img, kart, x + sars, y, olcek_genel, aci=(-3 if n % 2 == 0 else 3))
-        if tur == "kanca" and t < 0.12:  # ilk karelerde beyaz flaş: göz durur
-            beyaz = Image.new("RGBA", img.size, (255, 255, 255, int(255 * (1 - t / 0.12))))
-            img.alpha_composite(beyaz)
+        # 2026-12-08: açılıştaki beyaz flaş kaldırıldı: akıştaki ilk kare bembeyaz görünüyor, izleyici kaydırıyordu
 
     def _isinlar(self, img: Image.Image, cx: int, cy: int, t: float, o: float) -> None:
         if o <= 0.02:
